@@ -1,0 +1,9 @@
+python==3.12.4
+torch==2.5.1
+lightning==2.4.0
+schedulefree==1.4
+numpy
+pandas
+pyconcorde
+tqdm
+wandb==0.18.3

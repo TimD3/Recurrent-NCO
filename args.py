@@ -1,0 +1,90 @@
+
+
+def add_common_args(parser):
+    # -- Network --
+    parser.add_argument("--dim_emb", type=int, default=192, help="Embeddings size")
+    parser.add_argument("--dim_ff", type=int, default=512, help="FF size")
+    parser.add_argument("--nb_layers_encoder", type=int, default=9, help="Encoder layers")
+    # parser.add_argument("--v2", action='store_true', help="Use V2 encoder layers  for base model")
+    parser.add_argument("--nb_heads", type=int, default=12, help="Number of heads")
+    parser.add_argument("--dropout", type=float, default=0.0, help="Dropout")
+    parser.add_argument("--use_batchnorm", dest='batchnorm', action='store_true',
+                        help="True = BatchNorm, False = ReZero in encoder")
+    parser.add_argument("--activation_ff", type=str, default="relu", help="ReLu or GeLu")
+    parser.add_argument("--activation_attention", type=str, default="softmax", help="Softmax or 1.5-entmax")
+    parser.add_argument("--norm", type=str, default="rms", choices=["layer", "rms", None], help="Normalization, either layernorm, rms norm or if None, No normalization is used but ReZero")
+    parser.add_argument("--pre_norm", action='store_true', help="Use LayerNorm before cross-attention in LLS")
+    parser.add_argument("--lls_emb_size", type=int, default=64, help="Embeddings size")
+    parser.add_argument("--lls_dim_ff", type=int, default=128, help="FF size")
+    parser.add_argument("--lls_nb_layers", type=int, default=1, help="Encoder layers")
+    parser.add_argument("--lls_nb_heads", type=int, default=8, help="Number of heads")
+    parser.add_argument("--lls_activation_ff", type=str, default="relu", help="ReLu or GeLu")
+    parser.add_argument("--use_separate_decoder", action='store_true', help="Use separate decoder")
+    # parser.add_argument("--use_timesteps", action='store_true', help="Use timesteps in LLS")
+    parser.add_argument("--sa_first", action='store_true', help="Use self-attention before cross-attention in LLS")
+    parser.add_argument("--crossattention_type", type=str, choices=["full", "removed", None], help="Use cross-attention in LLS")
+    parser.add_argument("--share_begin_end_tokens", action='store_true', help="Share begin and end tokens")
+    parser.add_argument("--residuum_type", type=str, choices=["rezero", "fixed", None], help="Learn only the residual state update")
+    # -- Data --
+    parser.add_argument("--train_dataset", type=str, help="Training dataset")
+    parser.add_argument("--val_dataset", nargs="+", type=str, help="Validation dataset")
+    parser.add_argument("--test_dataset", nargs="+", type=str, help="Test datsets")
+    parser.add_argument("--output_dir", type=str, default="output/", help="Output dir")
+
+    # -- Reload --
+    parser.add_argument("--pretrained_model", type=str, default="", help="Load specific model for testing. ")
+    # -- Eval --
+    parser.add_argument("--beam_size", type=int, default=1, help="Number of beams, =1 for greedy search")
+    # parser.add_argument("--knns", type=int, default=-1, help="Number of KNNs used during the decoding")
+    # -- Common --
+    parser.add_argument("--problem", type=str, choices=["tsp", "cvrp", "op"], default="tsp", help="Problem to solve")
+    # parser.add_argument("--test_only", dest='test_only', action='store_true')
+    parser.add_argument("--seed", type=int, help="Seed")
+    parser.add_argument("--train_batch_size", type=int, default=512, help="Training batch size")
+    parser.add_argument("--val_batch_size", type=int, default=1024, help="Validation batch size")
+    parser.add_argument("--test_batch_size", type=int, default=1024, help="Test batch size")
+    parser.add_argument("--debug", dest='debug', action='store_true')
+
+    parser.add_argument("--decay_rate", type=float, default=0.99, help="Decay rate for update lr")
+    parser.add_argument("--decay_every", type=float, default=50, help="Each _ epochs, decay lr")
+    # parser.add_argument("--model", type=str, choices=["bq", "lls"], default="bq", help="Which model to use")
+    # parser.add_argument("--recurrent", action='store_true', help="Use recurrent model")
+    parser.add_argument("--reembed_steps", nargs="+", type=int, default=[1], help="Reembed every n steps")
+    parser.add_argument("--strategy", type=str, default="auto", choices=["ddp", "auto"], help="Training strategy")
+    parser.add_argument("--sys_metrics", action='store_true', help="Compute system metrics")
+    parser.add_argument("--precision", type=str, default="32", choices=["32", "16-mixed", "bf16-mixed"], help="Precision for training")
+
+def add_common_training_args(parser):
+    # -- Optim --
+    parser.add_argument("--lls_training_strategy", type=str, default=None, choices=["lls-only", "lls-freeze"], help="if the model type is lls, select the training strategy")
+    parser.add_argument("--resume_path", type=str, default=None, help="Resume training from last checkpoint, if not set checkpoint will be loaded but optimizer reset to rest of args")
+    # parser.add_argument("--test_every", type=int, default=100, help="Test every n epochs")
+    parser.add_argument("--nb_total_epochs", type=int, default=1000,
+                        help="Number of epochs of trajectory learning (at each step, if 2-step learning)")
+    parser.add_argument("--lr", type=float, default=2.5e-4, help="Learning rate")
+    parser.add_argument("--optimizer", type=str, default="adam", choices=["adam", "schedulefree"], help="Optimizer")
+    parser.add_argument("--gradient_clip_val", type=float, default=None, help="Gradient clipping value")
+    parser.add_argument("--gradient_clip_algorithm", type=str, default=None, choices=[None, "norm", "value"], help="Gradient clipping algorithm")
+    parser.add_argument("--accumulate_grad_batches", type=int, default=1, help="Accumulate gradients")
+    parser.add_argument("--warmup_steps", type=int, default=-1, help="Warmup steps")
+    parser.add_argument("--weight_decay", type=float, default=0.0, help="Weight decay")
+    # parser.add_argument("--teacher_weight", type=float, default=0.0, help="weight of KD loss, 0.0 means no KD")
+    # parser.add_argument("--csl_weight", type=float, default=0.0, help="weight of Cosine Similarity Loss, 0.0 means no loss over the embeddings")
+    # parser.add_argument("--kd_temp", type=float, default=1.0, help="KD temperature")
+    parser.add_argument("--rezero_lr", type=float, default=None, help="ReZero learning rate, if None, the normal lr is used")
+    parser.add_argument("--max_seq_len", type=int, default=None, help="If given, during recurrent training, sequence will be cut after this number of steps")
+    parser.add_argument("--seq_len_start_epoch", type=int, default=0, help="If given, the sequence length will be scheduled from this epoch")
+    parser.add_argument("--seq_len_end_epoch", type=int, default=None, help="If given, the sequence length will be scheduled until this epoch")
+    parser.add_argument("--seq_len_end_value", type=int, default=None, help="If given, the sequence length will be scheduled to this value")
+    parser.add_argument("--seq_len_start_value", type=int, default=None, help="If given, the sequence length will start at this value")
+
+def add_lns_args(parser):
+    parser.add_argument("--lns_max_steps", type=int, default=10, help="Number of LNS steps")
+    parser.add_argument("--lns_reembed_steps_init", type=int, default=1000, help="Number of reembed steps")
+    parser.add_argument("--lns_beam_size_init", type=int, default=1, help="Beam sizes for LNS")
+    parser.add_argument("--lns_reembed_steps_subproblems", type=int, default=1000, help="Number of reembed steps")
+    parser.add_argument("--lns_beam_size_subproblems", type=int, default=1, help="Beam sizes for LNS")
+    parser.add_argument("--lns_subproblem_size", type=int, default=100, help="Size of subproblems")
+    # parser.add_argument("--patience", type=int, default=3)
+    parser.add_argument("--recenter", action='store_true', help="Resize inputs to the size of the subproblem")
+    parser.add_argument("--min_max", action='store_true', help="Use min-max normalization")
